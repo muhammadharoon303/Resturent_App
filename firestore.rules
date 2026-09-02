@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // User profiles & saved addresses
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // Restaurants & menus
+    match /restaurants/{restaurantId} {
+      allow read: if true; // Publicly readable food menus
+      allow write: if isAuthenticated(); // Vendors & Admins
+      
+      match /menuItems/{itemId} {
+        allow read: if true;
+        allow write: if isAuthenticated();
+      }
+    }
+
+    // Orders & real-time rider GPS telemetry
+    match /orders/{orderId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+      allow update: if isAuthenticated();
+    }
+
+    // Vouchers & promo codes
+    match /vouchers/{voucherId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+  }
+}
